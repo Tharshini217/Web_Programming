@@ -1,0 +1,68 @@
+body {
+  font-family: Arial, sans-serif;
+  background: #fafafa;
+  margin: 20px;
+  color: #333;
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 30px;
+  color: #2a9d8f;
+}
+
+#container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+}
+
+.fashion-item {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+  width: 220px;
+  padding: 10px;
+  text-align: center;
+}
+
+.fashion-item img {
+  width: 100%;
+  border-radius: 10px;
+}
+
+.fashion-item h3 {
+  margin: 10px 0 6px;
+}
+
+.fashion-item p {
+  font-size: 0.9rem;
+  color: #666;
+  margin: 0 0 10px 0;
+}
+
+.add-btn {
+  background-color: #2a9d8f;
+  border: none;
+  padding: 8px 14px;
+  color: white;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  width: 100%;
+}
+
+.add-btn:hover {
+  background-color: #21867a;
+}
+
+/* Style for message outside container */
+.order-message {
+  margin-top: 30px;
+  font-weight: bold;
+  color: green;
+  font-size: 1.2rem;
+  min-height: 1.5em; /* Keep space reserved */
+}

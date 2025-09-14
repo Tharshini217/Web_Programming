@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Star Pattern Printer</title>
+    <style>
+      body {
+        background-color: #f0f8ff;
+        font-family: Arial, sans-serif;
+        display: flex;
+        height: 100vh;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .container {
+        background-color: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+        text-align: center;
+        width: 300px;
+      }
+
+      input,
+      button {
+        padding: 10px;
+        margin: 10px 0;
+        width: 100%;
+        font-size: 16px;
+        border-radius: 8px;
+        border: 1px solid gray;
+      }
+
+      button {
+        background-color: #4caf50;
+        color: white;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background-color: #45a049;
+      }
+
+      #output {
+        margin-top: 20px;
+        font-family: monospace;
+        text-align: left;
+        white-space: pre;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Star Pattern Printer</h2>
+      <input type="number" id="rows" placeholder="Enter number of rows" />
+      <button onclick="printPattern()">Print Pattern</button>
+      <pre id="output"></pre>
+    </div>
+
+    <script>
+      function printPattern() {
+        const rowInput = document.getElementById("rows");
+        const output = document.getElementById("output");
+        const rows = parseInt(rowInput.value);
+
+        if (isNaN(rows) || rows <= 0) {
+          output.textContent = "Please enter a valid positive number.";
+          return;
+        }
+
+        let pattern = "";
+        for (let i = 1; i <= rows; i++) {
+          pattern += "*".repeat(i) + "\n";
+        }
+
+        output.textContent = pattern;
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KrishiSeva App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+      import {
+        getAuth,
+        signInAnonymously,
+        signInWithCustomToken,
+        onAuthStateChanged,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+      import {
+        getFirestore,
+        doc,
+        getDoc,
+        addDoc,
+        setDoc,
+        updateDoc,
+        onSnapshot,
+        collection,
+        query,
+        where,
+        getDocs,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+      // Global variables for Firebase
+      let app;
+      let auth;
+      let db;
+      let userId;
+
+      // Use the pre-provided Firebase credentials
+      const appId =
+        typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+      const firebaseConfig = JSON.parse(
+        typeof __firebase_config !== "undefined" ? __firebase_config : "{}"
+      );
+
+      // Check if firebase config is not empty
+      if (Object.keys(firebaseConfig).length > 0) {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Set up authentication listener
+        onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            userId = user.uid;
+            document.getElementById(
+              "welcomeMessage"
+            ).textContent = `Welcome, User: ${userId}`;
+            document.getElementById("loginPage").classList.add("hidden");
+            document.getElementById("mainPage").classList.remove("hidden");
+          } else {
+            // Sign in with custom token or anonymously
+            if (typeof __initial_auth_token !== "undefined") {
+              try {
+                await signInWithCustomToken(auth, __initial_auth_token);
+              } catch (error) {
+                console.error("Error signing in with custom token:", error);
+                await signInAnonymously(auth);
+              }
+            } else {
+              await signInAnonymously(auth);
+            }
+          }
+        });
+      } else {
+        document.getElementById("loading").textContent =
+          "Firebase configuration not found. The application will run in a limited, non-persistent mode.";
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("mainPage").classList.remove("hidden");
+      }
+
+      const pages = [
+        "loginPage",
+        "mainPage",
+        "chatbotPage",
+        "schemesPage",
+        "plantPredictionPage",
+        "predictionResultPage",
+      ];
+      function showPage(pageId) {
+        pages.forEach((id) => {
+          document.getElementById(id).classList.add("hidden");
+        });
+        document.getElementById(pageId).classList.remove("hidden");
+      }
+
+      window.showPage = showPage;
+      window.startApp = function () {
+        showPage("mainPage");
+      };
+
+      // --- Chatbot Logic ---
+      window.chat = async function () {
+        const input = document.getElementById("chatInput").value;
+        if (!input) return;
+
+        const chatLog = document.getElementById("chatLog");
+        chatLog.innerHTML += `<div class="p-2 text-right text-gray-800 bg-blue-100 rounded-lg max-w-xs ml-auto mb-2">${input}</div>`;
+        document.getElementById("chatInput").value = "";
+
+        try {
+          const response = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: input }] }],
+              }),
+            }
+          );
+
+          const result = await response.json();
+          const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+          chatLog.innerHTML += `<div class="p-2 text-gray-800 bg-gray-200 rounded-lg max-w-xs mr-auto mb-2">${text}</div>`;
+        } catch (error) {
+          console.error("Error during chatbot interaction:", error);
+          chatLog.innerHTML += `<div class="p-2 text-red-500 bg-red-100 rounded-lg max-w-xs mr-auto mb-2">Error: Could not get a response.</div>`;
+        }
+
+        chatLog.scrollTop = chatLog.scrollHeight;
+      };
+
+      // --- Schemes Logic ---
+      async function fetchSchemes() {
+        const schemesList = document.getElementById("schemesList");
+        schemesList.innerHTML =
+          '<div class="text-center text-gray-500">Loading schemes...</div>';
+
+        if (!db) {
+          schemesList.innerHTML =
+            '<div class="text-center text-red-500">Database not available.</div>';
+          return;
+        }
+
+        try {
+          // Use a generic collection name for public data
+          const publicSchemesRef = collection(
+            db,
+            `/artifacts/${appId}/public/data/schemes`
+          );
+          const q = query(publicSchemesRef);
+          const querySnapshot = await getDocs(q);
+
+          if (querySnapshot.empty) {
+            schemesList.innerHTML =
+              '<div class="text-center text-gray-500">No schemes available at this time.</div>';
+          } else {
+            schemesList.innerHTML = ""; // Clear loading message
+            querySnapshot.forEach((doc) => {
+              const scheme = doc.data();
+              const schemeDiv = document.createElement("div");
+              schemeDiv.className =
+                "p-4 my-2 border-b rounded-md bg-white shadow-sm";
+              schemeDiv.innerHTML = `
+                            <h3 class="font-semibold text-lg">${scheme.name}</h3>
+                            <p class="text-gray-600">${scheme.description}</p>
+                            <button onclick="applyForScheme('${doc.id}')" class="mt-2 px-4 py-2 text-sm text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors">Apply</button>
+                        `;
+              schemesList.appendChild(schemeDiv);
+            });
+          }
+        } catch (error) {
+          console.error("Error fetching schemes:", error);
+          schemesList.innerHTML = `<div class="text-center text-red-500">Failed to load schemes. Please try again later.</div>`;
+        }
+      }
+
+      window.applyForScheme = async function (schemeId) {
+        if (!db || !userId) {
+          alert("Please log in to apply.");
+          return;
+        }
+
+        const userSchemesRef = collection(
+          db,
+          `/artifacts/${appId}/users/${userId}/applications`
+        );
+
+        try {
+          // Check if user has already applied for this scheme
+          const q = query(userSchemesRef, where("schemeId", "==", schemeId));
+          const querySnapshot = await getDocs(q);
+          if (!querySnapshot.empty) {
+            alert("You have already applied for this scheme.");
+            return;
+          }
+
+          await addDoc(userSchemesRef, {
+            schemeId: schemeId,
+            appliedAt: new Date(),
+            status: "Pending",
+          });
+          alert("Application submitted successfully!");
+        } catch (error) {
+          console.error("Error submitting application:", error);
+          alert("Failed to submit application. Please try again.");
+        }
+      };
+
+      // --- Plant Disease Prediction Logic ---
+      window.openCamera = function () {
+        const fileInput = document.getElementById("imageInput");
+        fileInput.click();
+      };
+
+      window.predictDisease = async function () {
+        const fileInput = document.getElementById("imageInput");
+        const file = fileInput.files[0];
+
+        if (!file) {
+          document.getElementById("predictionStatus").textContent =
+            "Please upload an image.";
+          return;
+        }
+
+        document.getElementById("predictionStatus").textContent =
+          "Predicting disease...";
+        document
+          .getElementById("predictionStatus")
+          .classList.remove("text-red-500");
+        document
+          .getElementById("predictionStatus")
+          .classList.remove("text-green-500");
+        document
+          .getElementById("predictionStatus")
+          .classList.add("text-blue-500");
+
+        // Simulate sending to backend and getting a prediction
+        // In a real application, you would send the image to a backend API
+        setTimeout(async () => {
+          const disease = "Potato Early Blight";
+          const solution =
+            "Remove infected leaves. Apply a copper-based fungicide. Ensure good air circulation.";
+          const fertilizer =
+            "Apply a balanced NPK fertilizer with a slightly higher potassium content.";
+          const precaution =
+            "Use certified disease-free seeds. Avoid overhead irrigation. Practice crop rotation.";
+
+          document.getElementById("predictionStatus").textContent =
+            "Prediction complete!";
+          document
+            .getElementById("predictionStatus")
+            .classList.remove("text-blue-500");
+          document
+            .getElementById("predictionStatus")
+            .classList.add("text-green-500");
+
+          document.getElementById("diseaseName").textContent = disease;
+          document.getElementById("solution").textContent = solution;
+          document.getElementById("fertilizer").textContent = fertilizer;
+          document.getElementById("precaution").textContent = precaution;
+
+          showPage("predictionResultPage");
+        }, 3000);
+      };
+
+      window.onload = function () {
+        showPage("loginPage");
+        if (Object.keys(firebaseConfig).length > 0) {
+          // The onAuthStateChanged listener will handle the page change after login
+        } else {
+          showPage("mainPage");
+        }
+        fetchSchemes();
+      };
+    </script>
+  </head>
+  <body class="bg-gray-100 font-sans">
+    <!-- Login Page -->
+    <div
+      id="loginPage"
+      class="hidden flex items-center justify-center h-screen bg-green-500"
+    >
+      <div class="p-8 bg-white rounded-xl shadow-lg text-center w-80">
+        <h1 class="text-3xl font-bold mb-4 text-green-700">KrishiSeva</h1>
+        <p class="text-gray-600 mb-6">Welcome! Please log in to continue.</p>
+        <p id="loading" class="text-gray-500">Checking authentication...</p>
+      </div>
+    </div>
+
+    <!-- Main Page -->
+    <div
+      id="mainPage"
+      class="hidden h-screen flex flex-col items-center p-8 bg-green-50"
+    >
+      <div class="w-full max-w-2xl bg-white p-6 rounded-xl shadow-xl">
+        <h1 class="text-3xl font-bold text-center text-green-700 mb-2">
+          Dashboard
+        </h1>
+        <p id="welcomeMessage" class="text-center text-gray-600 mb-6"></p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <button
+            onclick="showPage('chatbotPage')"
+            class="flex flex-col items-center justify-center p-6 bg-blue-100 rounded-xl shadow-md hover:bg-blue-200 transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-12 w-12 text-blue-600 mb-2"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path
+                d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10c1.233 0 2.4-.236 3.488-.654L19.586 22l-1.09-1.09c.73-.787 1.3-1.688 1.704-2.657C21.464 16.4 22 14.867 22 12c0-5.523-4.477-10-10-10zm-1.5 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-3 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"
+              ></path>
+            </svg>
+            <span class="text-lg font-semibold text-blue-800">Chatbot</span>
+          </button>
+          <button
+            onclick="showPage('schemesPage'); fetchSchemes();"
+            class="flex flex-col items-center justify-center p-6 bg-yellow-100 rounded-xl shadow-md hover:bg-yellow-200 transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-12 w-12 text-yellow-600 mb-2"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path
+                d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10-10-4.477-10-10 4.477-10 10-10zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 12a3 3 0 1 1 6 0 3 3 0 0 1-6 0z"
+              ></path>
+            </svg>
+            <span class="text-lg font-semibold text-yellow-800">Schemes</span>
+          </button>
+          <button
+            onclick="showPage('plantPredictionPage')"
+            class="flex flex-col items-center justify-center p-6 bg-green-100 rounded-xl shadow-md hover:bg-green-200 transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-12 w-12 text-green-600 mb-2"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path
+                d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 15h2v-6h-2v6zm0-8h2v-2h-2v2z"
+              ></path>
+            </svg>
+            <span class="text-lg font-semibold text-green-800"
+              >Plant Prediction</span
+            >
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chatbot Page -->
+    <div id="chatbotPage" class="hidden h-screen flex flex-col p-8 bg-blue-50">
+      <div class="flex items-center mb-4">
+        <button
+          onclick="showPage('mainPage')"
+          class="text-blue-600 hover:text-blue-800 mr-4 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <h2 class="text-2xl font-bold text-blue-700">Chatbot Assistant</h2>
+      </div>
+      <div
+        class="flex-grow flex flex-col bg-white rounded-xl shadow-xl overflow-hidden"
+      >
+        <div id="chatLog" class="flex-grow overflow-y-auto p-4 space-y-4">
+          <div
+            class="p-2 text-gray-800 bg-gray-200 rounded-lg max-w-xs mr-auto mb-2"
+          >
+            Hello! How can I help you today?
+          </div>
+        </div>
+        <div class="p-4 border-t bg-gray-50 flex items-center">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Type your message..."
+            class="flex-grow p-3 rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            onclick="chat()"
+            class="ml-4 px-4 py-3 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-6 w-6"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schemes Page -->
+    <div
+      id="schemesPage"
+      class="hidden h-screen flex flex-col p-8 bg-yellow-50"
+    >
+      <div class="flex items-center mb-4">
+        <button
+          onclick="showPage('mainPage')"
+          class="text-yellow-600 hover:text-yellow-800 mr-4 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <h2 class="text-2xl font-bold text-yellow-700">Agricultural Schemes</h2>
+      </div>
+      <div class="flex-grow bg-white rounded-xl shadow-xl overflow-y-auto p-6">
+        <div id="schemesList">
+          <!-- Schemes will be loaded here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Plant Disease Prediction Page -->
+    <div
+      id="plantPredictionPage"
+      class="hidden h-screen flex flex-col items-center justify-center p-8 bg-green-50"
+    >
+      <div
+        class="w-full max-w-md bg-white p-8 rounded-xl shadow-xl text-center"
+      >
+        <h2 class="text-2xl font-bold text-green-700 mb-4">
+          Plant Disease Prediction
+        </h2>
+        <p class="text-gray-600 mb-6">
+          Upload an image of a plant leaf to get a diagnosis.
+        </p>
+        <input type="file" id="imageInput" accept="image/*" class="hidden" />
+        <button
+          onclick="openCamera()"
+          class="w-full py-4 bg-green-600 text-white font-bold rounded-lg shadow-md hover:bg-green-700 transition-colors"
+        >
+          Open Camera / Upload Image
+        </button>
+        <p id="predictionStatus" class="mt-4 text-gray-500"></p>
+        <button
+          onclick="predictDisease()"
+          class="w-full mt-4 py-4 bg-blue-600 text-white font-bold rounded-lg shadow-md hover:bg-blue-700 transition-colors"
+        >
+          Predict Disease
+        </button>
+      </div>
+    </div>
+
+    <!-- Prediction Result Page -->
+    <div
+      id="predictionResultPage"
+      class="hidden h-screen flex flex-col items-center p-8 bg-green-50"
+    >
+      <div class="flex items-center mb-4 w-full max-w-md">
+        <button
+          onclick="showPage('plantPredictionPage')"
+          class="text-green-600 hover:text-green-800 mr-4 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <h2 class="text-2xl font-bold text-green-700">Prediction Results</h2>
+      </div>
+      <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-xl">
+        <div class="mb-6">
+          <h3 class="text-xl font-semibold text-red-600 mb-2">
+            Disease Detected:
+          </h3>
+          <p id="diseaseName" class="text-gray-700 text-lg font-medium"></p>
+        </div>
+        <div class="mb-6">
+          <h3 class="text-xl font-semibold text-green-600 mb-2">Solution:</h3>
+          <p id="solution" class="text-gray-700"></p>
+        </div>
+        <div class="mb-6">
+          <h3 class="text-xl font-semibold text-green-600 mb-2">
+            Fertilizer/Pesticide Suggestion:
+          </h3>
+          <p id="fertilizer" class="text-gray-700"></p>
+        </div>
+        <div>
+          <h3 class="text-xl font-semibold text-blue-600 mb-2">
+            Precautionary Methods:
+          </h3>
+          <p id="precaution" class="text-gray-700"></p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

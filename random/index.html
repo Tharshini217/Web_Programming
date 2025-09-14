@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TO-DO LIST</title>
+  </head>
+  <body>
+    <header>
+      <h1>To-Do-List</h1>
+      <button class="addbtn" id="addbtn">Add Task</button>
+    </header>
+    <section class="taskSection" id="taskSection" style="display: none">
+      <h2>Add Task</h2>
+      <div class="taskform" id="taskform">
+        <label>Task Name:</label>
+        <input type="text" id="taskName" placeholder="Enter a task name..." />
+        <small id="taskNameError" class="error"></small>
+
+        <label>Date:</label>
+        <input type="date" id="taskDate" />
+        <small id="taskDateError" class="error"></small>
+
+        <label>Time:</label>
+        <input type="time" id="taskTime" />
+        <small id="taskTimeError" class="error"></small>
+
+        <button id="submitTask">Submit</button>
+      </div>
+    </section>
+
+    <section class="tasklistSection" id="taskListSection">
+      <h2>Your Tasks</h2>
+      <div id="taskList" class="tasksList">
+        <p>No tasks added yet.</p>
+      </div>
+    </section>
+  </body>
+</html>

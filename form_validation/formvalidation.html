@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Form with All HTML Events</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 30px;
+        background: #f2f2f2;
+      }
+
+      h2,
+      h3 {
+        color: #333;
+      }
+
+      form,
+      .timer-section {
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+      }
+
+      label {
+        display: block;
+        margin: 10px 0 5px;
+        font-weight: bold;
+      }
+
+      input,
+      select,
+      button {
+        padding: 8px;
+        width: 100%;
+        max-width: 400px;
+        margin-bottom: 10px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+
+      button:hover {
+        cursor: pointer;
+      }
+
+      .error {
+        color: red;
+        font-size: 14px;
+        margin-top: -5px;
+        margin-bottom: 10px;
+      }
+
+      #display {
+        font-size: 24px;
+        color: #007bff;
+      }
+
+      .btn-group button {
+        width: 100px;
+        margin-right: 10px;
+      }
+    </style>
+  </head>
+
+  <!-- EVENT: onload -->
+  <body onload="alert('Page is loading...')">
+    <h2>Form Validation with All HTML Events</h2>
+
+    <form id="myForm" onsubmit="return validateForm()">
+      <!-- Name -->
+      <label for="name">Name (onblur, onkeypress):</label>
+      <input
+        type="text"
+        id="name"
+        onblur="checkEmpty(this)"
+        onkeypress="allowOnlyLetters(event)"
+      />
+      <div id="nameError" class="error"></div>
+
+      <!-- Age -->
+      <label for="age">Age (onkeydown):</label>
+      <input type="text" id="age" onkeydown="allowOnlyNumbers(event)" />
+      <div id="ageError" class="error"></div>
+
+      <!-- Email -->
+      <label for="email">Email (onkeyup):</label>
+      <input type="text" id="email" onkeyup="checkEmail()" />
+      <div id="emailError" class="error"></div>
+
+      <!-- City -->
+      <label for="city">City (onchange):</label>
+      <select id="city" onchange="alert('City changed!')">
+        <option value="">Select</option>
+        <option value="chennai">Chennai</option>
+        <option value="mumbai">Mumbai</option>
+      </select>
+
+      <!-- Hover & Click -->
+      <label>Hover & Click Button (onmouseover, onmouseout, onclick):</label>
+      <button
+        type="button"
+        onmouseover="this.style.background='lightgreen'"
+        onmouseout="this.style.background=''"
+        onclick="alert('Button Clicked!')"
+      >
+        Hover Me
+      </button>
+
+      <!-- Double Click -->
+      <label>Double Click Button (ondblclick):</label>
+      <input
+        type="button"
+        value="Double Click Me"
+        ondblclick="alert('Double Clicked!')"
+      />
+
+      <!-- Submit -->
+      <input type="submit" value="Submit Form" />
+    </form>
+
+    <!-- Timer Section -->
+    <div class="timer-section">
+      <h3>Time Events (Start / Pause / Stop)</h3>
+      <div id="display">0</div>
+      <div class="btn-group">
+        <button id="b1" onclick="startTimer()">Start</button>
+        <button id="b2" onclick="pauseTimer()" disabled>Pause</button>
+        <button id="b3" onclick="stopTimer()" disabled>Stop</button>
+      </div>
+    </div>
+
+    <script>
+      // --- Form Validation JS ---
+      function checkEmpty(input) {
+        if (input.value.trim() === "") {
+          document.getElementById(input.id + "Error").textContent =
+            input.id + " cannot be empty.";
+        } else {
+          document.getElementById(input.id + "Error").textContent = "";
+        }
+      }
+
+      function allowOnlyLetters(event) {
+        const char = String.fromCharCode(event.which);
+        if (!/^[a-zA-Z\s]*$/.test(char)) {
+          event.preventDefault();
+          alert("Only letters allowed.");
+        }
+      }
+
+      function allowOnlyNumbers(event) {
+        const key = event.key;
+        if (!/[0-9]/.test(key) && key !== "Backspace") {
+          event.preventDefault();
+        }
+      }
+
+      function checkEmail() {
+        const email = document.getElementById("email").value;
+        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!regex.test(email)) {
+          document.getElementById("emailError").textContent =
+            "Invalid email format.";
+        } else {
+          document.getElementById("emailError").textContent = "";
+        }
+      }
+
+      function validateForm() {
+        const name = document.getElementById("name").value.trim();
+        const age = document.getElementById("age").value.trim();
+        const email = document.getElementById("email").value.trim();
+
+        let valid = true;
+
+        if (name === "") {
+          document.getElementById("nameError").textContent =
+            "Name is required.";
+          valid = false;
+        }
+
+        if (age === "" || isNaN(age)) {
+          document.getElementById("ageError").textContent =
+            "Valid age is required.";
+          valid = false;
+        }
+
+        if (email === "" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          document.getElementById("emailError").textContent =
+            "Valid email is required.";
+          valid = false;
+        }
+
+        if (!valid) {
+          alert("Form has errors!");
+        } else {
+          alert("Form Submitted Successfully!");
+        }
+
+        return valid;
+      }
+
+      // --- Timer Events JS ---
+      let i = 0;
+      let v;
+      let a = document.getElementById("b1");
+      let b = document.getElementById("b2");
+      let c = document.getElementById("b3");
+      let d = document.getElementById("display");
+
+      function startTimer() {
+        a.disabled = true;
+        b.disabled = false;
+        c.disabled = false;
+        v = setInterval(func, 1000);
+      }
+
+      function func() {
+        d.innerHTML = i;
+        i++;
+      }
+
+      function pauseTimer() {
+        a.disabled = false;
+        b.disabled = true;
+        c.disabled = false;
+        clearInterval(v);
+      }
+
+      function stopTimer() {
+        a.disabled = false;
+        b.disabled = true;
+        c.disabled = true;
+        clearInterval(v);
+        i = 0;
+        d.innerHTML = 0;
+      }
+
+      // --- Window Resize Alert ---
+      window.onresize = function () {
+        alert("Window was resized!");
+      };
+    </script>
+  </body>
+</html>

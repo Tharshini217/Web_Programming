@@ -1,0 +1,187 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: url("https://wallpapers.com/images/hd/black-gold-background-l4latb0l8jtk3m7w.jpg")
+    no-repeat center;
+  background-size: cover;
+  color: white;
+  min-height: 100vh;
+}
+
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 60px;
+  background-color: #111;
+  border-bottom: 2px solid gold;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: gold;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.logo img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+nav ul {
+  list-style: none;
+  display: flex;
+  gap: 30px;
+}
+
+nav li {
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+  transition: 0.3s;
+}
+
+nav li.active,
+nav li:hover {
+  color: gold;
+  text-decoration: underline;
+}
+
+/* Container Layout */
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 60px;
+  gap: 40px;
+}
+
+.text-section {
+  flex: 1;
+  max-width: 500px;
+  margin-left: 60px;
+  margin-top: 40px;
+}
+
+.text-section h1 {
+  font-size: 48px;
+  margin-bottom: 20px;
+  font-family: "Georgia", serif;
+}
+
+.text-section h1 span {
+  color: gold;
+  font-style: italic;
+}
+
+.text-section p {
+  font-size: 17px;
+  color: #ccc;
+  margin-bottom: 30px;
+}
+
+button {
+  background: linear-gradient(to right, #f6c500, #ffdc73);
+  border: none;
+  color: black;
+  font-weight: bold;
+  padding: 12px 25px;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+button:hover {
+  background: #e6b800;
+}
+
+/* Image Section with Grid */
+.image-section {
+  flex: 1;
+  margin-right: 80px;
+  margin-top: 40px;
+  text-align: center;
+}
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.image-frame img {
+  width: 100%;
+  max-width: 300px;
+  border-radius: 10px;
+  border: 2px solid gold;
+  padding: 5px;
+  box-shadow: 0 0 10px gold;
+  transition: transform 0.3s ease;
+}
+
+.image-frame img:hover {
+  transform: scale(1.03);
+}
+
+/* Social Icons */
+.social-icons {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  gap: 20px;
+}
+
+.social-icons svg {
+  transition: transform 0.3s ease;
+}
+
+.social-icons a:hover svg {
+  transform: scale(1.2);
+  stroke: #ffcc00;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  header {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+  }
+
+  nav ul {
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .container {
+    flex-direction: column;
+    padding: 30px;
+  }
+
+  .text-section,
+  .image-section {
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .image-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .image-frame img {
+    max-width: 90%;
+  }
+}

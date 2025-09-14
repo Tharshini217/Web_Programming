@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+  <body>
+    <h1>JavaScript Template Strings</h1>
+
+    <p id="demo"></p>
+
+    <script>
+      let header = "Template Strings";
+      let tags = ["template strings", "javascript", "es6"];
+
+      let html = `<h2>${header}</h2><ul>`;
+
+      for (const x of tags) {
+        html += `<li>${x}</li>`;
+      }
+
+      html += `<ul>`;
+
+      document.getElementById("demo").innerHTML = html;
+    </script>
+    const fruits = ["Banana", "Orange", "Apple", "Mango"]; let fLen =
+    fruits.length; let text = "
+    <ul>
+      "; for (let i = 0; i < fLen; i++) { text += "
+      <li>" + fruits[i] + "</li>
+      "; } text += "
+    </ul>
+    ";
+  </body>
+</html>

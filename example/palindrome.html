@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Palindrome Checker</title>
+    <style>
+
+        * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: rgb(23, 181, 220);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+
+      .container {
+        background-color: white;
+        padding: 30px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+        font-family: 'Lucida Sans', Geneva, Verdana, sans-serif;
+      }
+
+      h2 {
+        color: rgb(17, 0, 128);
+        margin-bottom: 20px;
+      }
+
+      input {
+        padding: 10px;
+        width: 80%;
+        border: 1px solid gray;
+        border-radius: 10px;
+        background-color: rgb(153, 183, 183);
+        color:black;
+        margin-bottom: 20px;
+        font-size: 16px;
+      }
+
+      button {
+        padding: 10px 20px;
+        border: 1px solid gray;
+        border-radius: 10px;
+        background-color: rgb(17, 0, 128);
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background-color: rgb(95, 171, 195);
+        color: black;
+      }
+
+      #result {
+        margin-top: 40px;
+        font-size: 18px;
+        font-weight: bold;
+        color: navy;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+        <h2>Palindrome Checker</h2>
+        <input name="num" id="num" type="number" placeholder="Enter a number"/></br></br>
+        <button onclick="palindrome()">Check</button>
+        <p id="result"></p>
+    </div>
+    <script>
+    function palindrome(){
+        let num = document.getElementById("num").value;
+        let original = parseInt(num);
+        let temp = original
+        let rev = 0;
+        while(temp > 0){
+            let rem = temp % 10;
+            rev = rev * 10 + rem;
+            temp = Math.floor(temp / 10);
+        }
+        const message = document.getElementById("result");
+        if(original === rev){
+            message.innerHTML=`${original} is a palindrome number.`;
+        }
+        else{
+            message.innerHTML=`${original} is not a palindrome number.`;
+        }
+    }
+    </script>
+  </body>
+</html>
